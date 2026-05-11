@@ -5,6 +5,12 @@
     "moduleResolution": "NodeNext",
     "strict": true,
     "skipLibCheck": true,
-    "esModuleInterop": true
+    "esModuleInterop": true,
+
+    "baseUrl": ".",
+
+    "paths": {
+      "@shared/*": ["packages/shared/src/*"]
+    }
   }
 }
