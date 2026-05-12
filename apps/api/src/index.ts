@@ -1,7 +1,8 @@
 import Fastify from "fastify";
-import { deploymentQueue } from "./queue";
-import { db } from "./db";
 import { randomUUID } from "crypto";
+
+import { deploymentQueue } from "./queue.js";
+import { db } from "./db.js";
 
 const app = Fastify();
 
@@ -9,7 +10,9 @@ app.get("/health", async () => {
   return { status: "ok" };
 });
 
-app.post("/deploy", async () => {
+app.post("/deploy", async (req: any) => {
+  const body = req.body;
+
   const id = randomUUID();
 
   db.prepare(
@@ -17,19 +20,14 @@ app.post("/deploy", async () => {
     INSERT INTO rollups (id, name, type, status, rpc, created_at)
     VALUES (?, ?, ?, ?, ?, ?)
   `
-  ).run(
-    id,
-    "test-rollup",
-    "OP_STACK",
-    "queued",
-    null,
-    new Date().toISOString()
-  );
+  ).run(id, body.name, body.type, "queued", null, new Date().toISOString());
 
   await deploymentQueue.add("deploy-rollup", {
     id,
-    name: "test-rollup",
-    type: "OP_STACK",
+    name: body.name,
+    type: body.type,
+    gasToken: body.gasToken,
+    blockTime: body.blockTime,
   });
 
   return {
@@ -47,8 +45,7 @@ app.get("/rollup/:id", async (req: any) => {
 });
 
 app.get("/rollups", async () => {
-  const all = db.prepare("SELECT * FROM rollups").all();
-  return all;
+  return db.prepare("SELECT * FROM rollups").all();
 });
 
 app.listen({ port: 3000 }).then(() => {
